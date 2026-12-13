@@ -1,0 +1,171 @@
+import numpy as np
+import mujoco
+from scipy.spatial.transform import Rotation
+from byorobotsim.controller import MotionController, Feedback
+from byorobotsim.controller.backends.mujoco.planner import MujocoPlanner
+
+class CanController(MotionController):
+    TASK_ID = 'sort_cans_across_left_shelf_levels'
+    planning_backend = 'mujoco'
+    def __init__(self, context):
+        super().__init__(context, MujocoPlanner(context), feedback=Feedback(gravity=True, velocity_feedforward=True, integral_gain=.25, integral_limit=.08))
+        self.joints=tuple(j for spec in context['actions'].values() for j in spec['joint_target_ranges'])
+        self.planner.configure(self.joints,'hand__tool0')
+        self.rng=np.random.default_rng(context['episode_seed'])
+        self.orientation=Rotation.from_matrix([[0,0,-1],[1,0,0],[0,-1,0]]).as_quat(scalar_first=True)
+        self.phase='initial'
+        original=self.planner.sync
+        def synchronize(obs):
+            self.obs=obs
+            original(obs)
+            priv=obs['privileged_obs']
+            if 'can_frames' in priv:
+                frames=priv['can_frames']
+                for color,frame in zip(['red','blue','green'],frames):
+                    self.set_can(color,frame)
+            elif 'object_frame' in priv:
+                color=self.TASK_ID.split('_')[1]
+                self.set_can(color,priv['object_frame'])
+            mujoco.mj_forward(self.planner.model,self.planner.measured)
+        self.planner.sync=synchronize
+    def set_can(self,color,frame):
+        p=self.planner
+        adr=p.model.joint('workspace/object/'+color+'_can/free').qposadr[0]
+        p.measured.qpos[adr:adr+7]=frame
+    def allow_grasp(self,color):
+        p=self.planner
+        p.allowed_contacts=set()
+        for part in ['link7','link8','gripper_base']:
+            p.allowed_contacts.add(frozenset(['robot/hand__'+part,'workspace/object/'+color+'_can/object']))
+    def solve(self,position,reference=None,attempts=40):
+        p=self.planner
+        saved=p.measured.qpos[p.addresses].copy()
+        reference=np.array([self.targets[j] for j in self.joints]) if reference is None else np.array(reference)
+        try:
+            for i in range(attempts):
+                seed=reference if i==0 else reference+self.rng.normal(0,.3 if i<6 else 1.6,len(reference))
+                p.measured.qpos[p.addresses]=np.clip(seed,p.lower+.0001,p.upper-.0001)
+                try:
+                    sol=p.inverse_kinematics(np.array(position),self.orientation)
+                except RuntimeError: continue
+                values=np.array(list(sol.values()))
+                values=reference+(values-reference+np.pi)%(2*np.pi)-np.pi
+                sol=dict(zip(self.joints,values))
+                if p.is_collision_free(sol):
+                    return sol
+            raise RuntimeError('No clear IK for '+str(position)+' phase '+self.phase)
+        finally:p.measured.qpos[p.addresses]=saved
+    def straight(self,destination,seconds):
+        p=self.planner
+        start,_=p.forward_kinematics(self.targets)
+        destination=np.array(destination)
+        for t in np.linspace(0,1,max(2,int(seconds/self.dt))):
+            if self.phase=='place_blue':
+                can=np.array(self.obs['privileged_obs']['can_frames'][1])
+                upright=1-2*(can[4]**2+can[5]**2)
+                if abs(can[2]-self.goal[2])<.003 and abs(can[0]-self.goal[0])<.11 and abs(can[1]-self.goal[1])<.06 and upright>.98:
+                    self.landed=True
+                    return
+            f=t*t*(3-2*t)
+            sol=self.solve(start+(destination-start)*f,attempts=12)
+            yield self.track(sol)
+    def planned(self,destination,seconds):
+        reference=None
+        if self.phase=='approach_red':
+            reference=[-1.9103742873,.8177025062,.4316933250,-1.9141215310,1.8684860544,-1.4757897431,.4066552533]
+        elif self.phase=='approach_blue':
+            reference=[-1.5718974659,-1.0595467692,.3815636225,-1.0806824986,1.3835327211,-1.2369865318,-.5376159001]
+        elif self.phase=='approach_green':
+            reference=[-1.3837984723,-.4054712565,.1074746533,-.9021974209,1.4533744570,-1.3062782204,.2747656862]
+        sol=self.solve(destination,reference=reference,attempts=80)
+        yield self.move_joints(sol,seconds=seconds,planned=True)
+    def transfer(self,color,goal):
+        self.allow_grasp(color)
+        self.goal=np.array(goal[:3])
+        self.landed=False
+        priv=self.obs['privileged_obs']
+        frame=np.array(priv['object_frame'] if 'object_frame' in priv else priv['can_frames'][['red','blue','green'].index(color)])
+        xyz=frame[:3]
+        grasp=xyz+[-.030,0,.070 if xyz[2]<1.0 else .045]
+        pre=grasp.copy();pre[0]=-.32
+        self.phase='approach_'+color
+        yield from self.planned(pre,1.7)
+        yield self.open('hand',seconds=.1)
+        priv=self.obs['privileged_obs']
+        frame=np.array(priv['object_frame'] if 'object_frame' in priv else priv['can_frames'][['red','blue','green'].index(color)])
+        xyz=frame[:3]
+        grasp=xyz+[-.030,0,.070 if xyz[2]<1.0 else .045]
+        self.phase='insert_'+color
+        yield from self.straight(grasp,1.6)
+        yield self.hold(.1)
+        self.phase='close_'+color
+        yield self.close('hand',seconds=.7)
+        lifted=grasp+[0,0,.035]
+        self.phase='lift_'+color
+        yield from self.straight(lifted,.7)
+        outside=lifted.copy();outside[0]=-.32
+        self.phase='extract_'+color
+        yield from self.straight(outside,2.6)
+        centered=outside.copy()
+        if color=='red':
+            self.phase='center_'+color
+            centered[1]=0.0
+            yield from self.straight(centered,1.6)
+        goal=np.array(goal[:3])
+        target=goal+[-.030,0,.16]
+        outgoal=target.copy();outgoal[0]=-.32
+        if color=='red':outgoal[1]=0.0
+        self.phase='transport_'+color
+        yield from self.straight(outgoal,6.0 if color=='blue' or abs(outgoal[2]-centered[2])>.4 else 3.0)
+        def live_can():
+            priv=self.obs['privileged_obs']
+            return np.array(priv['object_frame'][:3] if 'object_frame' in priv else priv['can_frames'][['red','blue','green'].index(color),:3])
+        if goal[2]<1.0 and xyz[2]>1.3:
+            self.phase='stage_'+color
+            actual_tool,_=self.planner.forward_kinematics(self.planner.joint_positions())
+            stage=actual_tool.copy();stage[2]+=goal[2]+.001-live_can()[2]
+            yield from self.straight(stage,.5)
+            yield self.open('hand',seconds=.25)
+            self.phase='regrasp_'+color
+            regrasp=live_can()+[-.030,0,.070]
+            yield from self.straight(regrasp,.45)
+            yield self.close('hand',seconds=.45)
+            yield from self.straight(regrasp+[0,0,.030],.4)
+        actual_tool,_=self.planner.forward_kinematics(self.planner.joint_positions())
+        offset=actual_tool-live_can()
+        target=goal+offset+[0,0,.035]
+        aligned=target.copy();aligned[0]=-.32;aligned[1]=outgoal[1]
+        self.phase='align_'+color
+        yield from self.straight(aligned,.5)
+        self.phase='place_'+color
+        yield from self.straight(target,1.8)
+        self.phase='lower_'+color
+        if self.landed:yield self.hold(.25)
+        for attempt in range(0 if self.landed else 2):
+            actual_tool,_=self.planner.forward_kinematics(self.planner.joint_positions())
+            error=goal-live_can();error[2]+=.001
+            correction=actual_tool+error
+            yield from self.straight(correction,.5)
+            yield self.hold(.1)
+        self.phase='release_'+color
+        yield self.open('hand',seconds=.5)
+        self.phase='retreat_'+color
+        retreat,_=self.planner.forward_kinematics(self.targets)
+        retreat[0]+=.115
+        yield from self.straight(retreat,.6)
+        retreat[0]=-.32;retreat[1]=0.0
+        yield from self.straight(retreat,1.0)
+        yield self.hold(.1)
+    def program(self):
+        yield self.hold(.1)
+        priv=self.obs['privileged_obs']
+        if 'object_frame' in priv:
+            color=self.TASK_ID.split('_')[1]
+            goal=np.array(priv['target_surface_frame'])
+            yield from self.transfer(color,goal)
+        else:
+            goals=np.array(priv['target_frames'])
+            for i,color in enumerate(['red','blue','green']):
+                yield from self.transfer(color,goals[i])
+        self.phase='done'
+        yield self.hold(4)

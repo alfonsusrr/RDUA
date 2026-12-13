@@ -1,0 +1,50 @@
+import math
+import numpy as np
+from byorobotsim.controller.motion import MotionController
+from byorobotsim.controller.backends.mujoco.planner import MujocoPlanner
+from byorobotsim.controller.commands import Feedback
+
+class DoorController(MotionController):
+    TASK_ID = 'open_door'
+    planning_backend = 'mujoco'
+    def __init__(self, context):
+        super().__init__(context, MujocoPlanner(context))
+        self.joints = tuple(j for s in context['actions'].values() for j in s['joint_target_ranges'])
+        self.planner.configure(self.joints, 'hand__tool0')
+        self.planner.bind_state('workspace/object/door/door_hinge', 'door_joint_state')
+        self.feedback = Feedback(integral_gain=0.15, integral_limit=0.04, velocity_feedforward=True)
+        p=self.planner
+        z=context['planning']['zero_link_positions']
+        self.L=float(z['j2__root'][0]-z['j1__root'][0])
+        self.W=float(z['hand__tool0'][0]-z['j3__root'][0])
+        p.forward_kinematics(dict.fromkeys(self.joints,0.0))
+        self.base=p.scratch.xpos[p.model.body('robot/j1__root').id].copy()
+        self.height=float(p.scratch.xpos[p.tip_id][2])
+    def pose(self,theta,normal_offset=0.0):
+        # Positive offset seats the handle between the finger pads.
+        # Use the elbow branch that keeps the arm in front of the doorway.
+        yaw=math.pi/2-theta
+        normal=np.array([math.sin(theta),math.cos(theta)])
+        handle=np.array([-.45+.8*math.cos(theta)-.06*math.sin(theta),-.03-.8*math.sin(theta)-.06*math.cos(theta)])
+        point=handle+normal*normal_offset
+        wrist=point-self.W*normal
+        d=wrist-self.base[:2]
+        c=np.clip((np.dot(d,d)-2*self.L*self.L)/(2*self.L*self.L),-1,1)
+        elbow=math.acos(c)
+        shoulder=math.atan2(d[1],d[0])-elbow/2
+        return {'j1':shoulder,'j2':-elbow,'j3':yaw-shoulder-elbow}
+    def angle(self):
+        j=self.planner.model.joint('workspace/object/door/door_hinge')
+        return float(self.planner.measured.qpos[j.qposadr[0]])
+    def program(self):
+        theta=self.angle()
+        yield self.open('hand',seconds=.3)
+        yield self.move_joints(self.pose(theta,-.15),seconds=3)
+        yield self.move_joints(self.pose(theta,.04),seconds=1.5)
+        yield self.close('hand',seconds=1.5)
+        goal=self.angle()
+        for i in range(1100):
+            theta=self.angle()
+            goal=min(math.pi/2,goal+.003,theta+.025)
+            yield self.track(self.pose(goal,.04),grippers={'hand':1.0},feedback=self.feedback)
+        yield self.hold(10)

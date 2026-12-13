@@ -1,0 +1,63 @@
+schema_version: '6.0'
+grid_unit: 0.01
+root_module: shoulder
+modules:
+- id: shoulder
+  type: joint
+  profile: robstride03
+  rotation_face: +z
+- id: upper
+  type: arm
+  size_units:
+  - 6
+  - 1
+  - 1
+- id: elbow
+  type: joint
+  profile: cybergear
+  rotation_face: -z
+- id: forearm
+  type: arm
+  size_units:
+  - 6
+  - 1
+  - 1
+- id: wrist
+  type: joint
+  profile: cybergear
+  rotation_face: +z
+- id: spacer
+  type: arm
+  size_units:
+  - 1
+  - 1
+  - 4
+- id: tip
+  type: arm
+  size_units:
+  - 1
+  - 1
+  - 1
+- id: gripper
+  type: tool
+  profile: parallel_gripper
+  mount_face: +y
+connections:
+- a: shoulder:+z
+  b: upper:-z
+- a: upper:+x
+  b: elbow:-x
+- a: elbow:-z
+  b: forearm:+z
+- a: forearm:+x
+  b: wrist:-x
+- a: wrist:+z
+  b: spacer:-z
+- a: spacer:+z
+  b: tip:-z
+- a: tip:-y
+  b: gripper:+y
+initial_pose_rad:
+  shoulder: -1.4709884296685045
+  elbow: 2.6368500901843133
+  wrist: -2.1753467873267684

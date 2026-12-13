@@ -1,0 +1,42 @@
+[
+  {
+    "trial": 3,
+    "task": "open_incubator",
+    "seed": 0,
+    "steps": 0,
+    "reward": 0.0,
+    "stop_reason": "closed_early",
+    "module_cost": 28.0,
+    "door_hinge_position_rad": null
+  },
+  {
+    "trial": 15,
+    "task": "open_incubator",
+    "seed": 0,
+    "steps": 1500,
+    "reward": 0.0,
+    "stop_reason": "truncated",
+    "module_cost": 29.0,
+    "door_hinge_position_rad": 0.1388468527223202
+  },
+  {
+    "trial": 19,
+    "task": "open_incubator",
+    "seed": 0,
+    "steps": 0,
+    "reward": 0.0,
+    "stop_reason": "closed_early",
+    "module_cost": 30.0,
+    "door_hinge_position_rad": null
+  },
+  {
+    "trial": 25,
+    "task": "open_incubator",
+    "seed": 0,
+    "steps": 1071,
+    "reward": 1.0,
+    "stop_reason": "success",
+    "module_cost": 30.0,
+    "door_hinge_position_rad": 1.0476152371091438
+  }
+]

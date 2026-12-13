@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Robot Design-and-Use Agent designs modular manipulators and writes their controllers in simulation. Explore the RDUA-Bench results and simulation replays.">
+  <meta name="theme-color" content="#f8f9fc">
+  <title>Robot Design-and-Use Agent | RDUA</title>
+  <link rel="icon" href="assets/mark.png" type="image/png">
+  <link rel="preload" href="assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+  <script src="studies.js" type="module"></script>
+  <script src="app.js" type="module"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header" id="top">
+    <div class="wrap header-inner">
+      <a class="brand" href="#top" aria-label="RDUA home"><img class="brand-mark" src="assets/logos/pivot.svg" width="32" height="32" alt="">RDUA</a>
+      <nav aria-label="Project sections">
+        <a href="#problem">Motivation</a>
+        <a href="#bench">Benchmark</a>
+        <a href="#agent">Method</a>
+        <a href="#results">Results</a>
+        <a href="#model-comparison">Model comparison</a>
+        <a href="#demos">Demos</a>
+      </nav>
+      <a class="button button-small button-outline header-paper" href="#abstract">Paper <span aria-hidden="true">↓</span></a>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero wrap" aria-labelledby="project-title">
+      <div class="hero-copy">
+        <h1 id="project-title">Robot Design-and-Use Agent</h1>
+        <p class="hero-subtitle">Towards Autonomous Embodied Morphology-Control Co-Design for Modular Manipulators</p>
+        <p class="hero-description">What if a coding agent could build the robot it needs, then write the program that makes it work?</p>
+        <div class="hero-actions">
+          <a class="button button-primary" href="#results">Explore the results <span aria-hidden="true">↓</span></a>
+          <a class="button button-outline" href="#demos"><span class="play-icon" aria-hidden="true"></span> Watch demos</a>
+        </div>
+      </div>
+
+      <figure class="hero-figure">
+        <div class="poster-frame">
+          <video id="hero-poster" width="1200" height="750" muted playsinline loop preload="none"
+            poster="assets/media/rdua-hero.webp" aria-label="RDUA designs and tests modular arms in simulation, including door opening, laboratory tube transfer, and surface wiping."></video>
+        </div>
+      </figure>
+    </section>
+
+    <section class="motivation section" id="problem" aria-labelledby="motivation-heading">
+      <div class="wrap">
+        <div class="section-intro section-intro-wide">
+          <div>
+            <p class="eyebrow"><i></i> Motivation</p>
+            <h2 id="motivation-heading">What does the task<br class="wide-break"> ask of the arm?</h2>
+          </div>
+          <p><strong>Workspace geometry</strong> determines where an arm can move. The task determines the <strong>reach, clearance, and tool angles</strong> it needs. A modular arm can adapt to both.</p>
+        </div>
+        <figure class="problem-map">
+          <div class="quadrant-header">
+            <span class="axis-key">Workspace ↓<br>Task scope →</span>
+            <h3>Specific tasks</h3>
+            <h3>General tasks</h3>
+          </div>
+          <div class="quadrant-row">
+            <h3>Constrained workspace</h3>
+            <div class="quadrant-cell">
+              <video muted playsinline loop preload="none" poster="assets/media/problem/shelves.webp" src="assets/media/problem/shelves.mp4" aria-label="A modular gripper moves between two shelf levels"></video>
+              <div><p class="scene-label">Parallel Shelves</p><h4>Find clearance</h4><p>Place the joints so the gripper can pass between shelf levels.</p></div>
+            </div>
+            <div class="quadrant-cell">
+              <video muted playsinline loop preload="none" poster="assets/media/problem/rack.webp" src="assets/media/problem/rack.mp4" aria-label="A modular arm reaches around the door of a server rack"></video>
+              <div><p class="scene-label">Server Rack</p><h4>Reach around obstacles</h4><p>Configure the arm to reach recessed controls and clear the swinging door.</p></div>
+            </div>
+          </div>
+          <div class="quadrant-row">
+            <h3>Open workspace</h3>
+            <div class="quadrant-cell">
+              <video muted playsinline loop preload="none" poster="assets/media/problem/door.webp" src="assets/media/problem/door.mp4" aria-label="A compact arm follows the handle as a door opens"></video>
+              <div><p class="scene-label">Door</p><h4>Follow a single arc</h4><p>Use a compact arm to follow the handle around one hinge.</p></div>
+            </div>
+            <div class="quadrant-cell">
+              <video muted playsinline loop preload="none" poster="assets/media/problem/lab.webp" src="assets/media/problem/lab.mp4" aria-label="An overhead arm changes its approach to an incubator door"></video>
+              <div><p class="scene-label">Laboratory</p><h4>Vary the approach</h4><p>Allow different tool angles for opening the incubator and handling samples.</p></div>
+            </div>
+          </div>
+        </figure>
+      </div>
+    </section>
+
+    <section class="section wrap" id="bench" aria-labelledby="bench-heading">
+      <div class="section-intro section-intro-wide">
+        <div><p class="eyebrow"><i></i> RDUA-Bench</p><h2 id="bench-heading">Benchmarking Embodied Co-Design for Modular Robot</h2></div>
+        <p>RDUA-Bench tests how well agents design and control modular robots on <strong>100 manipulation tasks across 30 simulated environments</strong>. For each assignment, the agent designs one robot and writes a controller for each task. We developed a <strong>domain-specific language (DSL)</strong> to describe the modules, their connections and the robot’s mount. Our compiler turns that description into a MuJoCo model for simulation.</p>
+      </div>
+      <div class="method-card">
+        <div class="method-header"><h3>Modular Robot Description</h3><p>4 rigid links · 3 rotary joints · 1 gripper</p></div>
+        <div class="bench-grid">
+          <div class="editor">
+            <div class="file-switch"><button aria-pressed="true">Modules</button><button aria-pressed="false">Connections</button><button aria-pressed="false">Mount</button></div>
+            <a id="yaml-source"></a>
+            <div id="yaml-lines"></div>
+          </div>
+          <div class="method-visual blueprint">
+            <canvas class="model-canvas" id="door-model" aria-label="Door manipulator. Select a part on the arm or use the YAML buttons."></canvas>
+            <button id="explode" aria-pressed="false">Explode assembly</button>
+            <span id="part-name"></span>
+          </div>
+        </div>
+        <p id="dsl-note"></p>
+      </div>
+    </section>
+
+    <section class="method wrap section" id="agent" aria-labelledby="method-heading">
+      <div class="section-intro section-intro-wide">
+        <div>
+          <p class="eyebrow"><i></i> Method</p>
+          <h2 id="method-heading">Embodied Co-Design<br class="wide-break"> as Coding Task</h2>
+        </div>
+        <p>Our RDUA system formulates embodied co-design as a <strong>unified coding task</strong>. In a sandbox, an off-the-shelf coding agent reads workspace and task specifications, along with RGB-D observations when available, through standard file I/O. It specifies the robot’s morphology and mount, writes task-specific controllers using a <strong>motion planner API</strong>, and uses <strong>feedback from MuJoCo simulations</strong> to refine the design and control code together.</p>
+      </div>
+      <div class="method-card">
+        <div class="method-tabs" role="tablist" aria-label="Method stages">
+          <button role="tab" id="prepare-tab" aria-selected="true" aria-controls="prepare-panel"><span>01</span> Prepare sandbox</button>
+          <button role="tab" id="inspect-tab" aria-selected="false" aria-controls="inspect-panel"><span>02</span> Task input</button>
+          <button role="tab" id="design-tab" aria-selected="false" aria-controls="design-panel"><span>03</span> Design &amp; code</button>
+          <button role="tab" id="evaluate-tab" aria-selected="false" aria-controls="evaluate-panel"><span>04</span> Evaluate</button>
+        </div>
+        <div class="method-panel" id="prepare-panel" role="tabpanel" aria-labelledby="prepare-tab">
+          <pre class="terminal"><b>/opt/codesign/</b>     read only
+├─ inputs/
+│  ├─ task/
+│  └─ workspace/
+├─ sdk/
+└─ simulator.py
+
+<b>/work/design/</b>      writable
+├─ robot_1.yaml
+├─ mount.yaml
+└─ controllers/
+   ├─ open_incubator.py
+   └─ close_incubator.py</pre>
+          <div class="method-detail">
+            <p class="scene-label">01 / Design environment</p>
+            <h4>Set up the co-design sandbox.</h4>
+            <p>The coding agent reads the task and workspace files, then uses a writable directory to specify the robot’s morphology and mount and write its Python controllers. Read-only SDKs provide access to motion planning and MuJoCo simulation.</p>
+            <dl class="method-files">
+              <div><dt>SDK</dt><dd>Command end-effector poses and gripper actions through the motion planner API.</dd></div>
+              <div><dt>reset</dt><dd>Load the robot and mount specifications and return the initial observation.</dd></div>
+              <div><dt>step</dt><dd>Apply a control action and return the next observation, reward, and whether the run has ended.</dd></div>
+            </dl>
+          </div>
+        </div>
+        <div class="method-panel" id="inspect-panel" role="tabpanel" aria-labelledby="inspect-tab" hidden>
+          <div class="sensors">
+            <img src="assets/media/lab-workspace.webp" alt="Laboratory workspace">
+            <figure><img src="assets/media/rgb.png" alt="Laboratory camera view"><figcaption>RGB</figcaption></figure>
+            <figure><img src="assets/media/depth_preview.png" alt="Matching depth map"><figcaption>Depth</figcaption></figure>
+          </div>
+          <div class="method-detail">
+            <p class="scene-label">02 / Task input</p>
+            <h4>Read the workspace and task goals.</h4>
+            <blockquote>Open the incubator door to at least 60°. Starting at 90°, close it to within 2° of shut.</blockquote>
+            <p>Natural-language instructions define the manipulation goals. Structured workspace and task files describe object geometry, poses, and available mounts. The RGB-D inputs include color images, depth maps, and camera calibration.</p>
+            <pre class="terminal"><b>layout01.yaml</b>  /  example ceiling mount
+- id: m2
+  target: ceiling
+  position_m: [-0.02, -0.35, -0.0325]</pre>
+          </div>
+        </div>
+        <div id="design-panel" role="tabpanel" aria-labelledby="design-tab" hidden>
+          <div id="flow"><span>Agent</span><span>Design</span><span>Code</span><span>Simulate</span><span>Feedback</span></div>
+          <div class="stations">
+            <div class="method-visual blueprint">
+              <canvas class="model-canvas" id="trial-model" tabindex="0" aria-label="Current arm design"></canvas>
+              <small>robot_1.yaml + mount.yaml</small>
+            </div>
+            <div class="terminal"><b>open_incubator.py</b><pre id="typing"></pre></div>
+            <div class="evaluation-visual"><video muted playsinline preload="metadata" poster="assets/media/lab.webp" src="assets/media/lab.mp4" aria-label="Successful opening replay"></video><small id="sim-label">MuJoCo</small><div id="measurement" hidden></div></div>
+          </div>
+          <div class="run-log"><p class="scene-label">Agent log · summarized trials</p><div id="events"></div></div>
+        </div>
+        <div class="method-panel" id="evaluate-panel" role="tabpanel" aria-labelledby="evaluate-tab" hidden>
+          <div class="method-visual evaluation-visual">
+            <video id="method-video" muted playsinline preload="metadata" poster="assets/media/lab.webp" src="assets/media/lab.mp4" aria-label="Offline evaluation replay"></video>
+            <small id="playing"></small>
+          </div>
+          <div class="method-detail">
+            <p class="scene-label">04 / Offline evaluation</p>
+            <h4>Both tasks pass.</h4>
+            <p>The evaluator freezes the arm and mount, then runs each controller offline in a fresh sandbox. Each task has 30 simulated seconds.</p>
+            <dl class="method-files">
+              <div><dt>Open</dt><dd>60.02° ≥ 60° · 21.42 s · reward 1</dd></div>
+              <div><dt>Close</dt><dd>1.90° ≤ 2° · 24.34 s · reward 1</dd></div>
+              <div><dt>Score</dt><dd>2 / 2 successes · module cost 30</dd></div>
+            </dl>
+            <ul class="method-artifacts" aria-label="Submitted files">
+              <li><a href="assets/outputs/lab/robot_1.yaml">robot_1.yaml ↗</a></li>
+              <li><a href="assets/outputs/lab/mount.yaml">mount.yaml ↗</a></li>
+              <li><a href="assets/outputs/lab/controller.py.txt">open_incubator.py ↗</a></li>
+              <li><a href="assets/outputs/lab/close_incubator.py.txt">close_incubator.py ↗</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section results" id="results" aria-labelledby="results-heading">
+      <div class="wrap">
+        <div class="section-intro section-intro-wide">
+          <div>
+            <p class="eyebrow"><i></i> RDUA-Bench results</p>
+            <h2 id="results-heading">Can RDUA co-design<br class="wide-break"> robots and controllers?</h2>
+          </div>
+          <p>With GPT‑6.1 Sol on all three systems, Modular RDUA averaged <strong>60.38% task success</strong>. Adaptive Franka reached <strong>36.18%</strong>, and Franka with discrete mount selection reached <strong>24.81%</strong>.</p>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-header">
+            <div><h3>Task success by suite</h3><p>20 suites · Three layouts per suite · Paper Table 2</p></div>
+            <ul class="chart-legend" aria-label="Embodiment legend">
+              <li><i class="modular"></i>Modular RDUA</li>
+              <li><i class="franka"></i>Franka RUA</li>
+              <li><i class="adaptive"></i>Adaptive Franka RUA</li>
+            </ul>
+            <p class="chart-baselines">Both baselines use a fixed 7-DoF Franka Panda arm and write task-specific controllers. <strong>Franka RUA</strong> selects from predefined mounting poses. <strong>Adaptive Franka RUA</strong> assembles static link modules into a custom base to reposition the same arm.</p>
+          </div>
+          <p class="chart-scroll-hint">Scroll sideways to see all suites.</p>
+          <div id="suite-charts"></div>
+          <details class="chart-details" id="suite-data" hidden>
+            <summary>View exact values</summary>
+            <div class="table-scroll" id="suite-table" tabindex="0" role="region" aria-label="Exact results by suite"></div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section class="section wrap" id="effort" aria-labelledby="effort-title">
+      <div class="section-intro section-intro-wide">
+        <div><p class="eyebrow"><i></i> Joint effort</p><h2 id="effort-title">Can Modular RDUA design<br class="wide-break"> more efficient arms?</h2></div>
+        <p>Modular RDUA used <strong>less joint effort in all 14 suites</strong> with results for both systems. In a separate comparison of 99 matched successful episodes, the paper reports a <strong>61.7% reduction</strong>, from 57.8 to 22.2.</p>
+      </div>
+      <div class="chart-card study">
+        <div class="chart-header"><div><h3>Effort reduction by suite</h3><p>Average sum of absolute joint torques per step · Table 2</p></div></div>
+        <table id="effort-table" aria-label="Joint effort and percentage reduction">
+          <thead><tr><th>Suite</th><th>Adaptive Franka</th><th>Modular RDUA</th><th>Reduction</th></tr></thead>
+        </table>
+        <p class="study-note">Bars show the percentage saved relative to Adaptive Franka on a 0–100% scale. The table includes suites with reported effort for both methods.</p>
+      </div>
+    </section>
+
+    <section class="section model-section" id="model-comparison" aria-labelledby="comparison-heading">
+      <div class="wrap">
+        <div class="section-intro section-intro-wide">
+          <div>
+            <p class="eyebrow"><i></i> GPT‑6.1 Sol → GPT‑6.2 Sol</p>
+            <h2 id="comparison-heading">How much do stronger<br class="wide-break"> models help RDUA?</h2>
+          </div>
+          <p>On hard tasks, success rose <strong>42.1 percentage points</strong> with modular arms and <strong>16.0 with Adaptive Franka</strong>. The gap suggests that the robot’s geometry can limit what a stronger model achieves.</p>
+        </div>
+
+        <div class="model-card">
+          <div class="model-header">
+            <div><h3>Task success after the model upgrade</h3><p>Matched evaluations · Suite-weighted averages</p></div>
+            <div class="segments" id="model-level" role="group" aria-label="Comparison difficulty" hidden>
+              <button type="button" aria-pressed="true">Hard</button>
+              <button type="button" aria-pressed="false">Medium</button>
+              <button type="button" aria-pressed="false">Easy</button>
+              <button type="button" aria-pressed="false">Overall</button>
+            </div>
+          </div>
+          <ul class="model-legend" aria-label="Model legend">
+            <li><i class="before-dot"></i>GPT‑6.1 Sol</li><li><i class="after-dot"></i>GPT‑6.2 Sol</li>
+          </ul>
+          <div id="model-rates" aria-live="polite">
+            <div class="rate-scale" aria-hidden="true"><div><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div></div>
+            <div class="rate-row modular-rate" style="--before:17.33%;--after:59.43%;--start:17.33%;--gain:42.10%">
+              <div class="rate-name"><h4>Modular RDUA</h4><p>Reconfigurable arm and mount</p></div>
+              <div class="rate-track" aria-hidden="true"><span class="rate-span"></span><i class="before-dot"></i><i class="after-dot"></i></div>
+              <div class="rate-value"><b>+42.1 pp</b><span>17.33% → 59.43%</span></div>
+            </div>
+            <div class="rate-row adaptive-rate" style="--before:9.33%;--after:25.33%;--start:9.33%;--gain:16%">
+              <div class="rate-name"><h4>Adaptive Franka RUA</h4><p>Fixed arm, reconfigurable base</p></div>
+              <div class="rate-track" aria-hidden="true"><span class="rate-span"></span><i class="before-dot"></i><i class="after-dot"></i></div>
+              <div class="rate-value"><b>+16.0 pp</b><span>9.33% → 25.33%</span></div>
+            </div>
+          </div>
+          <p class="model-context" id="model-context" hidden></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section wrap" id="ablations" aria-labelledby="ablation-title">
+      <div class="section-intro section-intro-wide">
+        <div><p class="eyebrow"><i></i> Ablation studies</p><h2 id="ablation-title">What helps RDUA<br class="wide-break"> solve more tasks?</h2></div>
+        <p><strong>Removing the motion planner</strong> leaves RDUA unable to solve any medium or hard tasks. With the full system, RDUA keeps finding solutions as the <strong>simulation budget grows</strong>.</p>
+      </div>
+      <div class="study-grid">
+        <div class="chart-card study">
+          <div class="chart-header"><div><h3>System components</h3><p>Task success (%) · Table 3</p></div></div>
+          <div id="study-tabs" role="group" aria-label="Suite difficulty"></div>
+          <div id="component-bars" aria-live="polite"></div>
+        </div>
+        <div class="chart-card study">
+          <div class="chart-header"><div><h3>Simulation budget</h3><p>Task coverage (%) · Figure 6</p></div></div>
+          <div id="budget"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section wrap demos" id="demos" aria-labelledby="demos-heading">
+      <div class="section-intro section-intro-wide">
+        <div>
+          <p class="eyebrow"><i></i> Simulation replays</p>
+          <h2 id="demos-heading">Ten workspaces.<br class="wide-break"> Ten successful runs.</h2>
+        </div>
+        <p>Watch Modular RDUA in <strong>every RDUA-Bench workspace</strong>. Each replay is a <strong>successful MuJoCo evaluation</strong>.</p>
+      </div>
+      <div class="demo-grid">
+        <a class="demo-card" href="assets/media/sol-62/lab.mp4" data-suite="suite07-hard-3" data-layout="L02" data-instruction="Move the sample tube from rack slot 04 to incubator shelf 1, then close the incubator.">
+          <div class="demo-image"><img src="assets/media/sol-62/lab.webp" loading="lazy" alt=""><span class="demo-play" aria-hidden="true"><i class="play-icon"></i></span></div>
+          <div class="demo-info"><span class="demo-workspace">Laboratory</span><span class="demo-level hard">Hard</span><h3>Load the incubator</h3></div>
+        </a>
+        <a class="demo-card" href="assets/media/sol-62/shelves.mp4" data-suite="suite06-hard-3" data-layout="L02" data-instruction="Swap the red and blue cans onto their matching marks across the racks; keep green on its mark.">
+          <div class="demo-image"><img src="assets/media/sol-62/shelves.webp" loading="lazy" alt=""><span class="demo-play" aria-hidden="true"><i class="play-icon"></i></span></div>
+          <div class="demo-info"><span class="demo-workspace">Parallel Shelves</span><span class="demo-level hard">Hard</span><h3>Swap cans across racks</h3></div>
+        </a>
+        <a class="demo-card" href="assets/media/sol-62/rack.mp4" data-suite="suite09-hard-3" data-layout="L01" data-instruction="Open the left rack door, then press its green button and press its yellow button and turn its red rocker switch ON, then close its door fully.">
+          <div class="demo-image"><img src="assets/media/sol-62/rack.webp" loading="lazy" alt=""><span class="demo-play" aria-hidden="true"><i class="play-icon"></i></span></div>
+          <div class="demo-info"><span class="demo-workspace">Server Rack</span><span class="demo-level hard">Hard</span><h3>Operate and close the rack</h3></div>
+        </a>
+        <a class="demo-card" href="assets/media/sol-62/machine.mp4" data-suite="suite08-hard-3" data-layout="L01" data-instruction="Open the top drawer, move the red battery to rack level 1, then close the drawer.">
+          <div class="demo-image"><img src="assets/media/sol-62/machine.webp" loading="lazy" alt=""><span class="demo-play" aria-hidden="true"><i class="play-icon"></i></span></div>
+          <div class="demo-info"><span class="demo-workspace">Machine Tending</span><span class="demo-level hard">Hard</span><h3>Unload the top drawer</h3></div>
+        </a>
+        <a class="demo-card" href="assets/media/sol-62/chambers.mp4" data-suite="suite10-hard-3" data-layout="L03" data-instruction="Press and release blue button, then open the left slot door, then seat and release cassette in the left slot, then close the left slot door.">
+          <div class="demo-image"><img src="assets/media/sol-62/chambers.webp" loading="lazy" alt=""><span class="demo-play" aria-hidden="true"><i class="play-icon"></i></span></div>
+          <div class="demo-info"><span class="demo-workspace">Two Chambers</span><span class="demo-level hard">Hard</span><h3>Load the left cassette slot</h3></div>
+        </a>
+        <a class="demo-card" href="assets/media/sol-62/bar.mp4" data-suite="suite05-medium-1" data-layout="L03" data-instruction="Move all three chairs completely outside every circle.">
+          <div class="demo-image"><img src="assets/media/sol-62/bar.webp" loading="lazy" alt=""><span class="demo-play" aria-hidden="true"><i class="play-icon"></i></span></div>
+          <div class="demo-info"><span class="demo-workspace">Bar Counter</span><span class="demo-level medium">Medium</span><h3>Clear the marked circles</h3></div>
+        </a>
+        <a class="demo-card" href="assets/media/sol-62/door.mp4" data-suite="suite01-easy-1" data-layout="L01" data-instruction="Open the door fully.">
+          <div class="demo-image"><img src="assets/media/sol-62/door.webp" loading="lazy" alt=""><span class="demo-play" aria-hidden="true"><i class="play-icon"></i></span></div>
+          <div class="demo-info"><span class="demo-workspace">Door</span><span class="demo-level easy">Easy</span><h3>Open the door</h3></div>
+        </a>
+        <a class="demo-card" href="assets/media/sol-62/assembly.mp4" data-suite="suite02-easy-1" data-layout="L03" data-instruction="Move the box from the right conveyor to the machine platform.">
+          <div class="demo-image"><img src="assets/media/sol-62/assembly.webp" loading="lazy" alt=""><span class="demo-play" aria-hidden="true"><i class="play-icon"></i></span></div>
+          <div class="demo-info"><span class="demo-workspace">Assembly Line</span><span class="demo-level easy">Easy</span><h3>Move a box to the machine</h3></div>
+        </a>
+        <a class="demo-card" href="assets/media/sol-62/wiping.mp4" data-suite="suite03-easy-1" data-layout="L03" data-instruction="Wipe only the uphill half of the black surface. Do not touch the downhill half.">
+          <div class="demo-image"><img src="assets/media/sol-62/wiping.webp" loading="lazy" alt=""><span class="demo-play" aria-hidden="true"><i class="play-icon"></i></span></div>
+          <div class="demo-info"><span class="demo-workspace">Counter Wiping</span><span class="demo-level easy">Easy</span><h3>Wipe the uphill half</h3></div>
+        </a>
+        <a class="demo-card" href="assets/media/sol-62/drilling.mp4" data-suite="suite04-easy-1" data-layout="L01" data-instruction="Drill holes of the four corners.">
+          <div class="demo-image"><img src="assets/media/sol-62/drilling.webp" loading="lazy" alt=""><span class="demo-play" aria-hidden="true"><i class="play-icon"></i></span></div>
+          <div class="demo-info"><span class="demo-workspace">Wall Drilling</span><span class="demo-level easy">Easy</span><h3>Drill the four corners</h3></div>
+        </a>
+      </div>
+      <dialog id="demo-dialog" aria-labelledby="demo-title">
+        <div class="dialog-header">
+          <div><p class="eyebrow" id="demo-meta"></p><h3 id="demo-title"></h3></div>
+          <form method="dialog"><button class="close-dialog" type="submit" aria-label="Close replay" autofocus>×</button></form>
+        </div>
+        <video id="demo-video" controls playsinline muted preload="metadata"></video>
+        <div class="dialog-caption"><p id="demo-instruction"></p></div>
+      </dialog>
+    </section>
+
+    <section class="paper-section" id="abstract" aria-labelledby="paper-heading">
+      <div class="wrap">
+        <div class="paper-inner">
+          <div>
+            <p class="eyebrow"><i></i> Research paper</p>
+            <h2 id="paper-heading">Robot Design-and-Use Agent</h2>
+            <p>Towards Autonomous Embodied Morphology-Control Co-Design for Modular Manipulators</p>
+          </div>
+          <a class="button button-primary" href="MobilizeAnything.pdf">Read the paper <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="paper-details">
+          <article aria-labelledby="abstract-heading">
+            <h3 id="abstract-heading">Abstract</h3>
+            <p>Modular robots enable task-specific morphological adaptation, but exploiting this flexibility requires jointly optimizing module configurations and control policies over a combinatorial design space. Effective co-design demands spatial and physical reasoning over configuration-dependent kinematics and dynamics, including workspace reachability, collision avoidance, and motion feasibility. While recent multimodal agents have improved spatial and physical reasoning capabilities and enabled Robot-Use Agents (RUAs), whether these capabilities extend to morphology–control co-design remains largely unexplored. We introduce Robot Design-and-Use Agents (RDUAs), extending RUAs from operating static hardware to jointly designing morphologies and synthesizing task-specific control policies. We also present RDUA-Bench, a benchmark of 100 manipulation tasks across 30 environments evaluating task success, torque effort, and module cost under physical feasibility constraints. Our experiments demonstrate that simulation-in-the-loop multimodal agents can self-explore to discover task-optimized morphologies and executable policies, achieving higher success rates and lower torque effort than fixed-embodiment baselines.</p>
+          </article>
+          <article id="citation" aria-labelledby="bibtex-heading">
+            <div class="citation-header">
+              <h3 id="bibtex-heading">BibTeX</h3>
+              <button class="button button-small button-outline" id="copy-citation" type="button" hidden>Copy BibTeX</button>
+            </div>
+            <pre><code id="bibtex">@misc{rdua,
+  title = {Robot Design-and-Use Agent:
+    Towards Autonomous Embodied Morphology-Control
+    Co-Design for Modular Manipulators},
+  author = {Rendy, Alfonsus Rodriques and Liu, Jiacheng and
+    Xiao, Zeyu and Wen, Hao and Zhang, Ya-Qin and Li, Yuanchun},
+  howpublished = {arXiv preprint}
+}</code></pre>
+            <span id="copy-status" role="status"></span>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap footer">
+    <a class="brand" href="#top"><img class="brand-mark" src="assets/logos/pivot.svg" width="32" height="32" alt="">RDUA</a>
+    <a href="#top">Back to top <span aria-hidden="true">↑</span></a>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,90 @@
+"""Close the incubator with the shared ceiling-mounted parallel gripper."""
+
+import numpy as np
+from scipy.spatial.transform import Rotation
+
+from byorobotsim.controller.backends.mujoco.planner import MujocoPlanner
+from byorobotsim.controller.commands import Feedback
+from byorobotsim.controller.motion import MotionController
+
+
+class IncubatorController(MotionController):
+    TASK_ID = "close_incubator"
+    planning_backend = "mujoco"
+    requires_privileged_obs = True
+
+    def __init__(self, context):
+        super().__init__(context, MujocoPlanner(context))
+        arm_joints = tuple(
+            joint
+            for action in context["actions"].values()
+            for joint in action["joint_target_ranges"]
+        )
+        self.planner.configure(arm_joints, "gripper__tool0")
+        self.planner.bind_state(
+            "workspace/object/incubator/door_hinge", "door_joint_state"
+        )
+        self.feedback = Feedback(velocity_feedforward=True)
+        self.door_id = self.planner.model.body("workspace/object/incubator/door").id
+        self.hinge_address = self.planner.model.joint(
+            "workspace/object/incubator/door_hinge"
+        ).qposadr[0]
+        self.grip = next(iter(context["planning"]["grippers"]))
+
+    def angle(self):
+        return float(self.planner.measured.qpos[self.hinge_address])
+
+    def pose(self, angle, offset=0.020):
+        """Place the fingertips beyond the handle, with the palm in front."""
+        planner = self.planner
+        hinge = planner.measured.xpos[self.door_id]
+        door_rotation = Rotation.from_rotvec([0, 0, -angle])
+        position = hinge + door_rotation.apply([0.375, -0.052 + offset, 0])
+        position[2] = planner.forward_kinematics(self.targets)[0][2]
+        quaternion = (
+            door_rotation * Rotation.from_euler("x", -np.pi / 2)
+        ).as_quat(scalar_first=True)
+        return position, quaternion
+
+    def solve(self, position, quaternion):
+        """Analytic planar IK avoids numerical branch jumps near a folded arm."""
+        planner = self.planner
+        base = planner.measured.xpos[planner.model.body("robot/shoulder__root").id]
+        yaw = Rotation.from_quat(quaternion, scalar_first=True).as_euler("xyz")[2]
+        # Side flange and tool profile put the tip 177.8 mm ahead of the wrist.
+        approach = Rotation.from_rotvec([0, 0, yaw]).apply([0, 0.1777999976, 0])
+        x, y = (position - approach - base)[:2]
+        cosine = (x * x + y * y - 2 * 0.512**2) / (2 * 0.512**2)
+        if abs(cosine) > 1.000001:
+            raise RuntimeError("Handle pose exceeds the shared arm's reach")
+        elbow = np.arccos(np.clip(cosine, -1, 1))
+        shoulder = -np.arctan2(y, x) + elbow / 2
+        wrist = -yaw - shoulder + elbow
+        measured = planner.joint_positions()
+        targets = dict(zip(planner.joint_names, [shoulder, elbow, wrist]))
+        for joint in targets:
+            targets[joint] += 2 * np.pi * round(
+                (measured[joint] - targets[joint]) / (2 * np.pi)
+            )
+        values = np.array([targets[joint] for joint in planner.joint_names])
+        if np.any(values < planner.lower) or np.any(values > planner.upper):
+            raise RuntimeError("Handle pose exceeds a physical joint limit")
+        return targets
+
+    def program(self):
+        # The generator starts after the inherited control() synchronizes state.
+        position, quaternion = self.pose(self.angle(), -0.08)
+        yield self.move_joints(
+            self.solve(position, quaternion), seconds=8.0, planned=True
+        )
+        yield self.hold(0.4)
+        for offset in np.linspace(-0.08, 0.020, 100):
+            position, quaternion = self.pose(self.angle(), offset)
+            yield self.track(self.solve(position, quaternion))
+        yield self.close(self.grip, seconds=1.0)
+
+        start = self.angle()
+        for angle in np.linspace(start, 0.006, 650):
+            position, quaternion = self.pose(angle)
+            yield self.track(self.solve(position, quaternion))
+        yield self.hold(2.0)

@@ -1,0 +1,99 @@
+schema_version: '6.0'
+grid_unit: 0.01
+root_module: base
+modules:
+- id: base
+  type: arm
+  size_units:
+  - 1
+  - 1
+  - 1
+- id: yaw
+  type: joint
+  profile: robstride03
+  rotation_face: +z
+- id: shoulder
+  type: joint
+  profile: robstride03
+  rotation_face: +y
+- id: swivel
+  type: joint
+  profile: robstride03
+  rotation_face: +z
+- id: shoulder_link
+  type: arm
+  size_units:
+  - 1
+  - 1
+  - 4
+- id: elbow
+  type: joint
+  profile: robstride03
+  rotation_face: +y
+- id: elbow_link
+  type: arm
+  size_units:
+  - 1
+  - 1
+  - 4
+- id: roll
+  type: joint
+  profile: cybergear
+  rotation_face: +z
+- id: pitch
+  type: joint
+  profile: cybergear
+  rotation_face: +y
+- id: wrist
+  type: joint
+  profile: cybergear
+  rotation_face: +z
+- id: extension
+  type: arm
+  size_units:
+  - 1
+  - 1
+  - 2
+- id: roll_spacer
+  type: arm
+  size_units:
+  - 1
+  - 1
+  - 1
+- id: pitch_spacer
+  type: arm
+  size_units:
+  - 1
+  - 1
+  - 1
+- id: hand
+  type: tool
+  profile: parallel_gripper
+  mount_face: -z
+connections:
+- a: base:+z
+  b: yaw:-z
+- a: yaw:+z
+  b: shoulder:-z
+- a: shoulder:+y
+  b: shoulder_link:-y
+- a: shoulder_link:+z
+  b: swivel:-z
+- a: elbow:+y
+  b: elbow_link:-y
+- a: elbow_link:+z
+  b: roll:-z
+- a: roll:+z
+  b: roll_spacer:-z
+- a: pitch:+y
+  b: pitch_spacer:-y
+- a: wrist:+z
+  b: extension:-z
+- a: extension:+z
+  b: hand:-z
+- a: roll_spacer:+z
+  b: pitch:-z
+- a: pitch_spacer:+y
+  b: wrist:-y
+- a: swivel:+z
+  b: elbow:-z
