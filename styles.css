@@ -123,13 +123,14 @@ p, h1, h2, h3, h4, figure, dl, dd { margin: 0; }
 }
 .eyebrow > i { width: 13px; height: 2px; flex: 0 0 auto; background: currentColor; }
 .hero h1 {
-  margin: 24px 0 20px;
+  margin: 12px 0 20px;
   font-size: clamp(48px, 6.1vw, 88px);
   font-weight: 650;
   line-height: .99;
   letter-spacing: -.075em;
 }
-.hero-subtitle { max-width: 475px; margin-bottom: 12px; font-size: clamp(16px, 1.6vw, 20px); font-weight: 600; }
+.hero-paper-title { max-width: 475px; align-items: flex-start; }
+.hero-paper-title > i { margin-top: 8px; }
 .hero-description { max-width: 475px; color: var(--muted); font-size: clamp(16px, 1.5vw, 19px); line-height: 1.63; }
 .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 31px; }
 .hero-copy { animation: rise-in .65s var(--ease) both; }
